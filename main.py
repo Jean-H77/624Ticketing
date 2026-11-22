@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db
-from models import User
+from models import User, Venue, Category, Event, EventCategory, TicketType, Order, OrderItem, Payment, Ticket
 
 Base.metadata.create_all(engine)
 
@@ -12,8 +12,10 @@ app = FastAPI()
 
 
 class UserCreate(BaseModel):
-    name: str
+    first_name: str
+    last_name: str
     email: str
+    password_hash: str
 
 
 @app.post("/users")
