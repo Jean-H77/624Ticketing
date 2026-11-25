@@ -1,7 +1,7 @@
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from database import Base
+from core.database import Base
 
 class EventCategory(Base):
     __tablename__ = "event_categories"

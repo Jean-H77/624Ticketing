@@ -1,7 +1,7 @@
 from sqlalchemy import Integer, String, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from database import Base
+from core.database import Base
 
 class Venue(Base):
     __tablename__ = "venues"
