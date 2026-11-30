@@ -1,10 +1,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 
 from core.database import get_db
+from core.demo import DEMO_USER_ID
 from models.user import User
 from schemas.user import UserCreate, UserUpdate, UserResponse
 from services import user_service
@@ -18,6 +19,14 @@ router = APIRouter(
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+UserIdPath = Annotated[
+    int,
+    Path(
+        ge=1,
+        examples=[DEMO_USER_ID],
+        description="Demo user id is 1 after seed",
+    ),
+]
 
 
 # Register a new user (public)
@@ -62,7 +71,7 @@ def update_my_profile(
     response_model=UserResponse
 )
 def get_user(
-    user_id: int,
+    user_id: UserIdPath,
     current_user: CurrentUser,
     db: DbSession
 ):
@@ -81,7 +90,7 @@ def get_user(
     response_model=UserResponse
 )
 def update_user(
-    user_id: int,
+    user_id: UserIdPath,
     data: UserUpdate,
     current_user: CurrentUser,
     db: DbSession

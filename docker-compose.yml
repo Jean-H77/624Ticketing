@@ -17,6 +17,18 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
 
+  # Host 27018 avoids clashing with a local mongod on 27017.
+  # App default is mongodb://127.0.0.1:27017 (local). For this
+  # container set MONGO_URL=mongodb://127.0.0.1:27018
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_data:/data/db
 
 volumes:
   postgres_data:
+  mongo_data:

@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from . import users, auth, analytics, orders
+from . import users, auth, analytics, orders, content, events, trending
 
 api_router = APIRouter()
 
@@ -7,3 +7,6 @@ api_router.include_router(users.router)
 api_router.include_router(auth.router)
 api_router.include_router(analytics.router)
 api_router.include_router(orders.router)
+api_router.include_router(events.router)
+api_router.include_router(content.router)
+api_router.include_router(trending.router)

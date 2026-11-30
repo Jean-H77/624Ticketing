@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from core.database import get_db
 from repositories import user_repository
@@ -15,11 +15,30 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
+    email: EmailStr = Field(examples=["example@example.com"])
+    password: str = Field(examples=["DemoPass123!"])
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "email": "example@example.com",
+                    "password": "DemoPass123!",
+                }
+            ]
+        }
+    )
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    summary="Login",
+    description=(
+        "Logs in the demo user by default. "
+        "Example body is prefilled with example@example.com / DemoPass123!. "
+        "After a successful login, Swagger sends the session cookie automatically."
+    ),
+)
 async def login(
     data: LoginRequest,
     response: Response,

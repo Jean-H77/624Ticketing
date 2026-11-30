@@ -14,6 +14,7 @@ from models.payment import Payment
 from models.ticket import Ticket
 
 from schemas.order import PurchaseResponse
+from services.cache_service import invalidate_event_cache
 
 
 def purchase_tickets(
@@ -120,8 +121,12 @@ def purchase_tickets(
 
         order.status = "paid"
         order_id = order.order_id
+        event_id = ticket_type.event_id
 
         db.commit()
+
+        # Inventory changed — drop stale Redis event summary
+        invalidate_event_cache(event_id)
 
         return PurchaseResponse(
             order_id=order_id,

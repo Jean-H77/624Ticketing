@@ -7,4 +7,4 @@ pydantic
 email-validator
 pwdlib[argon2]
 redis
-booktype
+pymongo

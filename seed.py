@@ -5,6 +5,8 @@ import uuid
 
 from core.database import SessionLocal, engine, Base
 from core.security import hash_password
+from services.mongo_seed import seed_event_content
+from services.trending_service import reset_trending_sync
 
 from models import (
     User,
@@ -26,15 +28,18 @@ def seed_database(reset: bool = False):
 
     Base.metadata.create_all(engine)
 
+    event_ids: dict[str, int] = {}
+    user_ids: dict[str, int] = {}
+
     with SessionLocal() as db:
         with db.begin():
             now = datetime.now(timezone.utc)
 
             users = [
                 User(
-                    first_name="Andrew",
-                    last_name="Boghosian",
-                    email="andrew@example.com",
+                    first_name="John",
+                    last_name="Doe",
+                    email="example@example.com",
                     password_hash=hash_password("DemoPass123!")
                 ),
                 User(
@@ -53,6 +58,12 @@ def seed_database(reset: bool = False):
 
             db.add_all(users)
             db.flush()
+
+            user_ids = {
+                "john": users[0].user_id,
+                "maria": users[1].user_id,
+                "jordan": users[2].user_id,
+            }
 
             venue1 = Venue(
                 name="Grand Hall",
@@ -136,6 +147,13 @@ def seed_database(reset: bool = False):
 
             db.add_all([event1, event2, event3, event4])
             db.flush()
+
+            event_ids = {
+                "indie_rock": event1.event_id,
+                "ai_conference": event2.event_id,
+                "soccer": event3.event_id,
+                "python_workshop": event4.event_id,
+            }
 
             event_categories = [
                 EventCategory(
@@ -312,6 +330,15 @@ def seed_database(reset: bool = False):
                 [(tt1_ga, 3)],
                 days_ago=95
             )
+
+    seed_event_content(
+        event_ids=event_ids,
+        user_ids=user_ids,
+        reset=True,
+    )
+
+    # Fresh trending scores for demos after each seed
+    reset_trending_sync()
 
     print("Database seeded successfully!")
 
