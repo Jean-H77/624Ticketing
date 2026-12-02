@@ -147,23 +147,27 @@ function fillTicketTypes(event) {
 
 async function selectEvent(eventId) {
   try {
-    const [eventResult, content] = await Promise.all([
-      api(`/events/${eventId}`, { withHeaders: true }),
-      api(`/events/${eventId}/content`).catch((err) => ({
-        _error: err.message,
-      })),
-    ]);
+    // Single cross-DB endpoint: Postgres + Mongo + Redis
+    const eventResult = await api(`/events/${eventId}`, { withHeaders: true });
+    const detail = eventResult.data;
+    const cacheStatus =
+      eventResult.headers.get("X-Cache") || detail.cache_status || "n/a";
 
-    const event = eventResult.data;
-    const cacheStatus = eventResult.headers.get("X-Cache") || "n/a";
+    // New API nests relational data; fall back if shape ever changes
+    const event = detail.relational || detail;
+    const content = detail.content ?? null;
 
     selectedEvent = event;
     renderEventList();
     fillTicketTypes(event);
     updateActionButtons();
 
-    els.detailTitle.textContent = event.title;
-    els.detailHint.textContent = `Event #${event.event_id} · ${event.status} · Redis cache ${cacheStatus}`;
+    els.detailTitle.textContent = detail.title || event.title;
+    els.detailHint.textContent =
+      `Event #${event.event_id} · ${event.status} · Redis ${cacheStatus}` +
+      (detail.popularity_score != null
+        ? ` · trending ${detail.popularity_score}`
+        : "");
 
     const venueLine = event.venue
       ? `${event.venue.name}, ${event.venue.city}${
@@ -181,22 +185,28 @@ async function selectEvent(eventId) {
       )
       .join("");
 
-    const contentJson =
-      content && content._error
-        ? `Content unavailable: ${content._error}`
-        : JSON.stringify(content, null, 2);
+    const contentJson = content
+      ? JSON.stringify(content, null, 2)
+      : "No MongoDB content for this event.";
 
     els.detailBody.innerHTML = `
       <div class="meta">${venueLine}</div>
       <div class="meta">${formatWhen(event.start_time)} → ${formatWhen(event.end_time)}</div>
-      <div class="meta">X-Cache: <strong>${escapeHtml(cacheStatus)}</strong> (open again within 60s for HIT)</div>
+      <div class="meta">
+        Cross-DB · X-Cache: <strong>${escapeHtml(String(cacheStatus))}</strong>
+        · score: <strong>${escapeHtml(String(detail.popularity_score ?? "n/a"))}</strong>
+      </div>
       <div class="detail-block">
-        <h3>Ticket types (Postgres)</h3>
+        <h3>PostgreSQL (event / venue / tickets)</h3>
         <div class="ticket-list">${ticketsHtml || '<p class="empty">None</p>'}</div>
       </div>
       <div class="detail-block">
-        <h3>Flexible content (MongoDB)</h3>
+        <h3>MongoDB (event_content)</h3>
         <pre>${escapeHtml(contentJson)}</pre>
+      </div>
+      <div class="detail-block">
+        <h3>Full cross-database JSON</h3>
+        <pre>${escapeHtml(JSON.stringify(detail, null, 2))}</pre>
       </div>
     `;
   } catch (err) {
@@ -310,6 +320,83 @@ document.getElementById("trendingBtn").addEventListener("click", async () => {
     trendingOut.textContent = JSON.stringify(data, null, 2);
   } catch (err) {
     trendingOut.textContent = err.message;
+  }
+});
+
+const perfStatus = document.getElementById("perfStatus");
+const perfResults = document.getElementById("perfResults");
+const perfTableBody = document.querySelector("#perfTable tbody");
+const perfChart = document.getElementById("perfChart");
+const perfOut = document.getElementById("perfOut");
+
+function renderPerfTable(data) {
+  const rows = [
+    ["Minimum", data.without_redis.minimum_ms, data.with_redis.minimum_ms],
+    ["Maximum", data.without_redis.maximum_ms, data.with_redis.maximum_ms],
+    ["Average", data.without_redis.average_ms, data.with_redis.average_ms],
+    ["Median", data.without_redis.median_ms, data.with_redis.median_ms],
+  ];
+  perfTableBody.innerHTML = rows
+    .map(
+      ([metric, dbMs, redisMs]) => `
+      <tr>
+        <td>${metric}</td>
+        <td>${dbMs} ms</td>
+        <td>${redisMs} ms</td>
+      </tr>`
+    )
+    .join("");
+}
+
+function renderPerfChart(data) {
+  const dbAvg = data.without_redis.average_ms;
+  const redisAvg = data.with_redis.average_ms;
+  const maxAvg = Math.max(dbAvg, redisAvg, 0.001);
+
+  perfChart.innerHTML = `
+    <div class="perf-bar-row">
+      <div class="perf-bar-label">No Redis</div>
+      <div class="perf-bar-track">
+        <div class="perf-bar-fill db" style="width:${(dbAvg / maxAvg) * 100}%"></div>
+      </div>
+      <div class="perf-bar-value">${dbAvg} ms</div>
+    </div>
+    <div class="perf-bar-row">
+      <div class="perf-bar-label">Redis cache</div>
+      <div class="perf-bar-track">
+        <div class="perf-bar-fill redis" style="width:${(redisAvg / maxAvg) * 100}%"></div>
+      </div>
+      <div class="perf-bar-value">${redisAvg} ms</div>
+    </div>
+    <p class="hint" style="margin:0.4rem 0 0">
+      Average speedup: <strong>${data.speedup_average}x</strong>
+      · TTL: ${data.ttl_seconds}s · event ${data.event_id} · ${data.iterations} runs each
+    </p>
+  `;
+}
+
+document.getElementById("perfBtn").addEventListener("click", async () => {
+  setStatus(perfStatus, "Running experiment…");
+  perfResults.hidden = true;
+  try {
+    const data = await api("/performance/cache-experiment", {
+      method: "POST",
+      body: JSON.stringify({
+        event_id: Number(document.getElementById("perfEventId").value) || 1,
+        iterations: Number(document.getElementById("perfIterations").value) || 10,
+      }),
+    });
+    renderPerfTable(data);
+    renderPerfChart(data);
+    perfOut.textContent = JSON.stringify(data, null, 2);
+    perfResults.hidden = false;
+    setStatus(
+      perfStatus,
+      `Done — Redis averaged ${data.speedup_average}x faster than uncached DB lookups.`,
+      "ok"
+    );
+  } catch (err) {
+    setStatus(perfStatus, err.message, "error");
   }
 });
 

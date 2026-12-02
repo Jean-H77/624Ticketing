@@ -13,6 +13,11 @@ async def record_view(event_id: int) -> float:
     return float(score)
 
 
+async def get_score(event_id: int) -> float:
+    score = await redis.zscore(TRENDING_KEY, trending_member(event_id))
+    return float(score) if score is not None else 0.0
+
+
 async def top_trending(limit: int = 10) -> list[tuple[int, float]]:
     """
     Top N events by view score (highest first).

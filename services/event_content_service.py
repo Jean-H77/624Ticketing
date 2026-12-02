@@ -4,6 +4,7 @@ from bson import ObjectId
 from fastapi import HTTPException, status
 
 from repositories import event_content_repository as repo
+from services.cache_service import invalidate_event_cache
 
 
 def serialize_doc(doc: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -21,14 +22,18 @@ def serialize_docs(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [serialize_doc(doc) for doc in docs if doc is not None]  # type: ignore[misc]
 
 
+def get_content_or_none(event_id: int) -> dict[str, Any] | None:
+    return serialize_doc(repo.find_by_event_id(event_id))
+
+
 def get_content(event_id: int) -> dict[str, Any]:
-    doc = repo.find_by_event_id(event_id)
+    doc = get_content_or_none(event_id)
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event content not found",
         )
-    return serialize_doc(doc)  # type: ignore[return-value]
+    return doc
 
 
 def add_review(
@@ -59,6 +64,7 @@ def add_review(
             detail="Event content not found",
         )
 
+    invalidate_event_cache(event_id)
     return get_content(event_id)
 
 

@@ -343,6 +343,73 @@ pre {
   font-style: italic;
 }
 
+.perf-table-wrap {
+  overflow-x: auto;
+}
+
+.perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.perf-table th,
+.perf-table td {
+  border: 1px solid var(--line);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+}
+
+.perf-table th {
+  font-family: var(--font-display);
+  background: #12262f;
+}
+
+.perf-chart {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.perf-bar-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 72px;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.perf-bar-track {
+  height: 18px;
+  border-radius: 999px;
+  background: #0c181e;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.perf-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  min-width: 2px;
+}
+
+.perf-bar-fill.db {
+  background: var(--danger);
+}
+
+.perf-bar-fill.redis {
+  background: var(--accent-2);
+}
+
+.perf-bar-label {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.perf-bar-value {
+  font-size: 0.85rem;
+  text-align: right;
+}
+
 .footer-note {
   margin-top: 1.25rem;
   color: var(--muted);

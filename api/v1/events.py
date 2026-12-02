@@ -9,8 +9,9 @@ from dependencies.auth import get_current_user
 from models.user import User
 from schemas.event import EventSummary
 from schemas.event_content import ReviewCreate
+from schemas.event_detail import CrossDatabaseEventResponse
 from services import cache_service, event_content_service as content_service
-from services import event_service, trending_service
+from services import event_detail_service, event_service
 
 router = APIRouter(
     prefix="/events",
@@ -33,14 +34,17 @@ def list_events(db: DbSession):
 
 @router.get(
     "/{event_id}",
-    response_model=EventSummary,
-    summary="Get event (Redis cache + trending)",
+    response_model=CrossDatabaseEventResponse,
+    summary="Get event (cross-database: Postgres + Mongo + Redis)",
     description=(
-        "Checks Redis cache first (`event:{id}`). "
-        "On MISS: loads from PostgreSQL, stores in Redis with TTL "
-        f"({cache_service.EVENT_CACHE_TTL_SECONDS}s), then returns. "
-        "Always increments the trending sorted set. "
-        "Response header `X-Cache` is HIT or MISS."
+        "Required cross-database feature.\n\n"
+        "1. Check Redis cache (`event:{id}`)\n"
+        "2. On MISS: load PostgreSQL (event/venue/tickets) + MongoDB "
+        "(`event_content`), combine results, store in Redis with TTL "
+        f"({cache_service.EVENT_CACHE_TTL_SECONDS}s)\n"
+        "3. Increment Redis trending score\n"
+        "4. Return combined payload\n\n"
+        "Header `X-Cache` is HIT or MISS."
     ),
 )
 async def get_event(
@@ -48,18 +52,9 @@ async def get_event(
     db: DbSession,
     response: Response,
 ):
-    cached = await cache_service.get_cached_event(event_id)
-    if cached is not None:
-        response.headers["X-Cache"] = "HIT"
-        await trending_service.record_view(event_id)
-        return EventSummary.model_validate(cached)
-
-    event = event_service.get_event(db, event_id)
-    payload = event.model_dump(mode="json")
-    await cache_service.set_cached_event(event_id, payload)
-    response.headers["X-Cache"] = "MISS"
-    await trending_service.record_view(event_id)
-    return event
+    result = await event_detail_service.get_cross_database_event(db, event_id)
+    response.headers["X-Cache"] = result.cache_status
+    return result
 
 
 @router.get("/{event_id}/content")

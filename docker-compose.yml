@@ -12,10 +12,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # Host 6380 avoids clashing with a local redis-server on 6379.
+  # App default is redis://localhost:6379 (local). For this
+  # container set REDIS_URL=redis://127.0.0.1:6380/0
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:6380:6379"
 
   # Host 27018 avoids clashing with a local mongod on 27017.
   # App default is mongodb://127.0.0.1:27017 (local). For this

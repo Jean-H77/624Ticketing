@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.v1.router import api_router
@@ -21,7 +21,10 @@ app = FastAPI(
         f"**Demo login:** `{DEMO_EMAIL}` / `{DEMO_PASSWORD}`\n\n"
         "1. Open **Authentication → POST /login** and Execute (example is prefilled).\n"
         "2. The session cookie is set in your browser — protected routes work next.\n"
-        "3. Friendly UI also available at `/`."
+        "3. Cross-DB event detail: **GET /api/v1/events/{id}** "
+        "(Postgres + Mongo + Redis cache/trending).\n"
+        "4. Performance experiment: **POST /api/v1/performance/cache-experiment** "
+        "or the demo page at `/demo`."
     ),
     swagger_ui_parameters={
         "tryItOutEnabled": True,
@@ -43,6 +46,11 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/", include_in_schema=False)
 def home():
+    return RedirectResponse(url="/docs")
+
+
+@app.get("/demo", include_in_schema=False)
+def demo_page():
     return FileResponse(STATIC_DIR / "index.html")
 
 

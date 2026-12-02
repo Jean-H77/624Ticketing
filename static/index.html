@@ -18,8 +18,8 @@
         <div>
           <h1 class="brand">624<span>Ticketing</span></h1>
           <p class="tagline">
-            Browse events, read Mongo content, buy tickets, and peek at analytics —
-            without digging through raw API docs.
+            Browse events via the cross-database endpoint, buy tickets, and peek at
+            analytics — without digging through raw API docs.
           </p>
         </div>
         <div class="session-box" id="sessionBox">
@@ -44,7 +44,9 @@
       <div class="grid">
         <section class="panel">
           <h2>Events</h2>
-          <p class="hint">Select an event to load Postgres details + Mongo content.</p>
+          <p class="hint">
+            Select an event to run the cross-DB lookup (Postgres + Mongo + Redis cache/trending).
+          </p>
           <div class="event-list" id="eventList">
             <p class="empty">Loading events…</p>
           </div>
@@ -140,8 +142,48 @@
         </div>
       </section>
 
+      <section class="panel" style="margin-top: 1rem">
+        <h2>Performance experiment</h2>
+        <p class="hint">
+          Compares retrieving the same event <strong>without Redis caching</strong> vs
+          <strong>with Redis caching</strong> (10+ runs each). Results include
+          min / max / average / median in milliseconds.
+        </p>
+        <div class="row">
+          <div class="field">
+            <label for="perfEventId">Event ID</label>
+            <input id="perfEventId" type="number" min="1" value="1" />
+          </div>
+          <div class="field">
+            <label for="perfIterations">Iterations</label>
+            <input id="perfIterations" type="number" min="10" max="100" value="10" />
+          </div>
+          <button class="btn btn-primary" id="perfBtn" type="button">Run experiment</button>
+        </div>
+        <div class="status" id="perfStatus"></div>
+        <div class="detail-block" id="perfResults" hidden>
+          <h3>Results table</h3>
+          <div class="perf-table-wrap">
+            <table class="perf-table" id="perfTable">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Database (no Redis)</th>
+                  <th>Redis cache</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h3 style="margin-top: 1rem">Average latency comparison</h3>
+          <div class="perf-chart" id="perfChart" aria-label="Average latency bar chart"></div>
+          <h3 style="margin-top: 1rem">Raw JSON</h3>
+          <pre id="perfOut"></pre>
+        </div>
+      </section>
+
       <p class="footer-note">
-        API docs still available at <code><a href="/docs">/docs</a></code>.
+        API docs: <code><a href="/docs">/docs</a></code>.
         Demo login: <code>example@example.com</code> / <code>DemoPass123!</code>
       </p>
     </div>
