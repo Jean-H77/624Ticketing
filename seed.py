@@ -40,20 +40,30 @@ def seed_database(reset: bool = False):
                     first_name="John",
                     last_name="Doe",
                     email="example@example.com",
-                    password_hash=hash_password("DemoPass123!")
+                    password_hash=hash_password("DemoPass123!"),
+                    role="customer",
                 ),
                 User(
                     first_name="Maria",
                     last_name="Chen",
                     email="maria@example.com",
-                    password_hash=hash_password("DemoPass123!")
+                    password_hash=hash_password("DemoPass123!"),
+                    role="customer",
                 ),
                 User(
                     first_name="Jordan",
                     last_name="Lee",
                     email="jordan@example.com",
-                    password_hash=hash_password("DemoPass123!")
-                )
+                    password_hash=hash_password("DemoPass123!"),
+                    role="customer",
+                ),
+                User(
+                    first_name="Ada",
+                    last_name="Admin",
+                    email="admin@example.com",
+                    password_hash=hash_password("DemoPass123!"),
+                    role="admin",
+                ),
             ]
 
             db.add_all(users)
@@ -63,6 +73,7 @@ def seed_database(reset: bool = False):
                 "john": users[0].user_id,
                 "maria": users[1].user_id,
                 "jordan": users[2].user_id,
+                "admin": users[3].user_id,
             }
 
             venue1 = Venue(

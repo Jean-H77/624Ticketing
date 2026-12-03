@@ -5,7 +5,7 @@ from fastapi.security import APIKeyCookie
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from models.user import User
+from models.user import ROLE_ADMIN, User
 from repositories import user_repository
 from services.session_service import get_session_user
 
@@ -44,3 +44,14 @@ async def get_current_user(
         )
 
     return user
+
+
+async def require_admin(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> User:
+    if current_user.role != ROLE_ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin role required",
+        )
+    return current_user

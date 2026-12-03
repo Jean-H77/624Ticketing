@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from core.database import get_db
+from core.demo import DEMO_ADMIN_EMAIL, DEMO_EMAIL, DEMO_PASSWORD
 from repositories import user_repository
 from services.session_service import (
     create_session,
@@ -15,16 +16,20 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr = Field(examples=["example@example.com"])
-    password: str = Field(examples=["DemoPass123!"])
+    email: EmailStr = Field(examples=[DEMO_EMAIL])
+    password: str = Field(examples=[DEMO_PASSWORD])
 
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
                 {
-                    "email": "example@example.com",
-                    "password": "DemoPass123!",
-                }
+                    "email": DEMO_EMAIL,
+                    "password": DEMO_PASSWORD,
+                },
+                {
+                    "email": DEMO_ADMIN_EMAIL,
+                    "password": DEMO_PASSWORD,
+                },
             ]
         }
     )
@@ -34,8 +39,9 @@ class LoginRequest(BaseModel):
     "/login",
     summary="Login",
     description=(
-        "Logs in the demo user by default. "
-        "Example body is prefilled with example@example.com / DemoPass123!. "
+        "Logs in a customer or admin. "
+        f"Customer: `{DEMO_EMAIL}` / `{DEMO_PASSWORD}`. "
+        f"Admin: `{DEMO_ADMIN_EMAIL}` / `{DEMO_PASSWORD}`. "
         "After a successful login, Swagger sends the session cookie automatically."
     ),
 )
@@ -68,7 +74,14 @@ async def login(
         max_age=SESSION_TTL
     )
 
-    return {"message": "Login successful"}
+    return {
+        "message": "Login successful",
+        "user_id": user.user_id,
+        "email": user.email,
+        "role": user.role,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+    }
 
 
 @router.post("/logout")

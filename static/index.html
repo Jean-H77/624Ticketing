@@ -26,13 +26,14 @@
           <p id="sessionLabel">Not signed in</p>
           <div class="row" id="loginRow">
             <div class="field">
-              <label for="email">Email</label>
-              <input id="email" type="email" value="example@example.com" />
+              <label for="loginAs">Log in as</label>
+              <select id="loginAs">
+                <option value="customer" selected>Customer (John Doe)</option>
+                <option value="admin">Admin (Ada Admin)</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="password">Password</label>
-              <input id="password" type="password" value="DemoPass123!" />
-            </div>
+            <input id="email" type="hidden" value="example@example.com" />
+            <input id="password" type="hidden" value="DemoPass123!" />
             <button class="btn btn-primary" id="loginBtn" type="button">Log in</button>
           </div>
           <button class="btn btn-secondary" id="logoutBtn" type="button" hidden>
@@ -142,6 +143,118 @@
         </div>
       </section>
 
+      <section class="panel" id="adminPanel" style="margin-top: 1rem" hidden>
+        <h2>Administrator</h2>
+        <p class="hint">
+          Sign in as <code>admin@example.com</code> / <code>DemoPass123!</code> to create
+          events, manage ticket types, monitor inventory, review sales, and analyze activity.
+        </p>
+
+        <div class="admin-grid">
+          <div>
+            <h3 class="admin-heading">Create event</h3>
+            <div class="stack-fields">
+              <div class="field">
+                <label for="adminVenue">Venue</label>
+                <select id="adminVenue"></select>
+              </div>
+              <div class="field">
+                <label for="adminTitle">Title</label>
+                <input id="adminTitle" type="text" value="Admin Demo Event" />
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="adminStart">Start (UTC)</label>
+                  <input id="adminStart" type="datetime-local" />
+                </div>
+                <div class="field">
+                  <label for="adminEnd">End (UTC)</label>
+                  <input id="adminEnd" type="datetime-local" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="adminStatus">Status</label>
+                <select id="adminStatus">
+                  <option value="draft">draft</option>
+                  <option value="published" selected>published</option>
+                  <option value="cancelled">cancelled</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" id="adminCreateEventBtn" type="button">
+                Create event
+              </button>
+              <div class="status" id="adminEventStatus"></div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="admin-heading">Manage ticket types</h3>
+            <div class="stack-fields">
+              <div class="field">
+                <label for="adminEventSelect">Event</label>
+                <select id="adminEventSelect"></select>
+              </div>
+              <div class="field">
+                <label for="adminTtName">Name</label>
+                <input id="adminTtName" type="text" value="Early Bird" />
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="adminTtPrice">Price</label>
+                  <input id="adminTtPrice" type="number" min="0" step="0.01" value="29.00" />
+                </div>
+                <div class="field">
+                  <label for="adminTtQty">Total quantity</label>
+                  <input id="adminTtQty" type="number" min="1" value="100" />
+                </div>
+              </div>
+              <button class="btn btn-primary" id="adminCreateTtBtn" type="button">
+                Add ticket type
+              </button>
+              <div class="status" id="adminTtStatus"></div>
+
+              <div class="detail-block">
+                <h3>Update existing ticket type</h3>
+                <div class="field">
+                  <label for="adminTtSelect">Ticket type</label>
+                  <select id="adminTtSelect"></select>
+                </div>
+                <div class="row">
+                  <div class="field">
+                    <label for="adminTtAvail">Available qty</label>
+                    <input id="adminTtAvail" type="number" min="0" value="50" />
+                  </div>
+                  <div class="field">
+                    <label for="adminTtNewPrice">New price</label>
+                    <input id="adminTtNewPrice" type="number" min="0" step="0.01" value="39.00" />
+                  </div>
+                </div>
+                <button class="btn btn-secondary" id="adminUpdateTtBtn" type="button">
+                  Update ticket type
+                </button>
+                <div class="status" id="adminTtUpdateStatus"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-block">
+          <h3 class="admin-heading">Monitor / review / analyze</h3>
+          <div class="analytics-grid">
+            <button class="btn btn-secondary" type="button" data-admin-report="inventory">
+              Monitor inventory
+            </button>
+            <button class="btn btn-secondary" type="button" data-admin-report="sales">
+              Review ticket sales
+            </button>
+            <button class="btn btn-secondary" type="button" data-admin-report="activity">
+              Analyze event activity
+            </button>
+          </div>
+          <pre id="adminOut">Log in as admin, then run a report.</pre>
+        </div>
+      </section>
+
       <section class="panel" style="margin-top: 1rem">
         <h2>Performance experiment</h2>
         <p class="hint">
@@ -184,7 +297,9 @@
 
       <p class="footer-note">
         API docs: <code><a href="/docs">/docs</a></code>.
-        Demo login: <code>example@example.com</code> / <code>DemoPass123!</code>
+        Customer: <code>example@example.com</code> /
+        Admin: <code>admin@example.com</code> /
+        password <code>DemoPass123!</code>
       </p>
     </div>
 

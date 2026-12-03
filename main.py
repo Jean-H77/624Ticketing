@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.v1.router import api_router
-from core.demo import DEMO_EMAIL, DEMO_PASSWORD
+from core.demo import DEMO_ADMIN_EMAIL, DEMO_EMAIL, DEMO_PASSWORD
 from seed import seed_database
 
 seed_database(reset=True)
@@ -18,12 +18,14 @@ app = FastAPI(
     version="1.0.0",
     description=(
         "Event ticketing demo with PostgreSQL, MongoDB, and Redis.\n\n"
-        f"**Demo login:** `{DEMO_EMAIL}` / `{DEMO_PASSWORD}`\n\n"
+        f"**Customer login:** `{DEMO_EMAIL}` / `{DEMO_PASSWORD}`\n\n"
+        f"**Admin login:** `{DEMO_ADMIN_EMAIL}` / `{DEMO_PASSWORD}`\n\n"
         "1. Open **Authentication → POST /login** and Execute (example is prefilled).\n"
         "2. The session cookie is set in your browser — protected routes work next.\n"
         "3. Cross-DB event detail: **GET /api/v1/events/{id}** "
         "(Postgres + Mongo + Redis cache/trending).\n"
-        "4. Performance experiment: **POST /api/v1/performance/cache-experiment** "
+        "4. Admin tools: **Admin** tag (`/api/v1/admin/...`) or the `/demo` panel.\n"
+        "5. Performance experiment: **POST /api/v1/performance/cache-experiment** "
         "or the demo page at `/demo`."
     ),
     swagger_ui_parameters={

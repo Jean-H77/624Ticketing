@@ -24,13 +24,15 @@ def create(
     first_name: str,
     last_name: str,
     email: str,
-    password_hash: str
+    password_hash: str,
+    role: str = "customer",
 ) -> User:
     user = User(
         first_name=first_name,
         last_name=last_name,
         email=email,
-        password_hash=password_hash
+        password_hash=password_hash,
+        role=role,
     )
 
     db.add(user)

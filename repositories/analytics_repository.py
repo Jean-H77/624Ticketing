@@ -143,6 +143,28 @@ def remaining_inventory(db: Session, event_id: int):
     return dict(result) if result else None
 
 
+def inventory_by_ticket_type(db: Session, event_id: int | None = None):
+    stmt = (
+        select(
+            Event.event_id,
+            Event.title,
+            TicketType.ticket_type_id,
+            TicketType.name.label("ticket_type"),
+            TicketType.price,
+            TicketType.total_quantity,
+            TicketType.available_quantity,
+            (
+                TicketType.total_quantity - TicketType.available_quantity
+            ).label("sold_quantity"),
+        )
+        .join(TicketType, TicketType.event_id == Event.event_id)
+        .order_by(Event.event_id, TicketType.price)
+    )
+    if event_id is not None:
+        stmt = stmt.where(Event.event_id == event_id)
+    return rows(db, stmt)
+
+
 # QUERY 5
 # Calculate total ticket revenue for each event.
 # Uses historical order-item prices.

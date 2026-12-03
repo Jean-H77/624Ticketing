@@ -15,12 +15,30 @@ const els = {
   comment: document.getElementById("comment"),
   email: document.getElementById("email"),
   password: document.getElementById("password"),
+  loginAs: document.getElementById("loginAs"),
   loginBtn: document.getElementById("loginBtn"),
   logoutBtn: document.getElementById("logoutBtn"),
   loginRow: document.getElementById("loginRow"),
   sessionLabel: document.getElementById("sessionLabel"),
   analyticsOut: document.getElementById("analyticsOut"),
 };
+
+const DEMO_ACCOUNTS = {
+  customer: {
+    email: "example@example.com",
+    password: "DemoPass123!",
+  },
+  admin: {
+    email: "admin@example.com",
+    password: "DemoPass123!",
+  },
+};
+
+function applyLoginAccount() {
+  const account = DEMO_ACCOUNTS[els.loginAs?.value] || DEMO_ACCOUNTS.customer;
+  els.email.value = account.email;
+  els.password.value = account.password;
+}
 
 let events = [];
 let selectedEvent = null;
@@ -79,19 +97,102 @@ function formatWhen(iso) {
   }
 }
 
+function isAdmin() {
+  return Boolean(currentUser && currentUser.role === "admin");
+}
+
+function toLocalInputValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function localInputToIso(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return date.toISOString();
+}
+
+function fillAdminEventSelect() {
+  const select = document.getElementById("adminEventSelect");
+  if (!select) return;
+  select.innerHTML = events
+    .map(
+      (event) =>
+        `<option value="${event.event_id}">#${event.event_id} · ${event.title}</option>`
+    )
+    .join("");
+  fillAdminTicketTypeSelect();
+}
+
+function fillAdminTicketTypeSelect() {
+  const eventSelect = document.getElementById("adminEventSelect");
+  const ttSelect = document.getElementById("adminTtSelect");
+  if (!eventSelect || !ttSelect) return;
+  const eventId = Number(eventSelect.value);
+  const event = events.find((item) => item.event_id === eventId);
+  const types = (event && event.ticket_types) || [];
+  if (!types.length) {
+    ttSelect.innerHTML = `<option value="">No ticket types</option>`;
+    return;
+  }
+  ttSelect.innerHTML = types
+    .map(
+      (tt) =>
+        `<option value="${tt.ticket_type_id}">${tt.name} · avail ${tt.available_quantity}/${tt.total_quantity} · ${formatMoney(tt.price)}</option>`
+    )
+    .join("");
+}
+
+async function loadAdminVenues() {
+  const select = document.getElementById("adminVenue");
+  if (!select || !isAdmin()) return;
+  try {
+    const venues = await api("/admin/venues");
+    select.innerHTML = venues
+      .map(
+        (venue) =>
+          `<option value="${venue.venue_id}">#${venue.venue_id} · ${venue.name} (${venue.city})</option>`
+      )
+      .join("");
+  } catch (err) {
+    select.innerHTML = `<option value="">${err.message}</option>`;
+  }
+}
+
+function updateAdminPanel() {
+  const panel = document.getElementById("adminPanel");
+  if (!panel) return;
+  panel.hidden = !isAdmin();
+  if (isAdmin()) {
+    fillAdminEventSelect();
+    loadAdminVenues();
+    const start = document.getElementById("adminStart");
+    const end = document.getElementById("adminEnd");
+    if (start && !start.value) {
+      const begin = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const finish = new Date(begin.getTime() + 3 * 60 * 60 * 1000);
+      start.value = toLocalInputValue(begin);
+      end.value = toLocalInputValue(finish);
+    }
+  }
+}
+
 async function refreshSession() {
   try {
     currentUser = await api("/users/me");
-    els.sessionLabel.textContent = `Signed in as ${currentUser.first_name} ${currentUser.last_name}`;
+    const roleTag = currentUser.role === "admin" ? " · admin" : "";
+    els.sessionLabel.textContent = `Signed in as ${currentUser.first_name} ${currentUser.last_name}${roleTag}`;
     els.loginRow.hidden = true;
     els.logoutBtn.hidden = false;
     updateActionButtons();
+    updateAdminPanel();
   } catch {
     currentUser = null;
     els.sessionLabel.textContent = "Not signed in";
     els.loginRow.hidden = false;
     els.logoutBtn.hidden = true;
     updateActionButtons();
+    updateAdminPanel();
   }
 }
 
@@ -225,6 +326,7 @@ async function loadEvents() {
   try {
     events = await api("/events");
     renderEventList();
+    fillAdminEventSelect();
     if (events.length) {
       await selectEvent(events[0].event_id);
     }
@@ -233,7 +335,11 @@ async function loadEvents() {
   }
 }
 
+els.loginAs?.addEventListener("change", applyLoginAccount);
+applyLoginAccount();
+
 els.loginBtn.addEventListener("click", async () => {
+  applyLoginAccount();
   try {
     await api("/auth/login", {
       method: "POST",
@@ -398,6 +504,97 @@ document.getElementById("perfBtn").addEventListener("click", async () => {
   } catch (err) {
     setStatus(perfStatus, err.message, "error");
   }
+});
+
+const adminEventSelect = document.getElementById("adminEventSelect");
+if (adminEventSelect) {
+  adminEventSelect.addEventListener("change", fillAdminTicketTypeSelect);
+}
+
+document.getElementById("adminCreateEventBtn")?.addEventListener("click", async () => {
+  const statusEl = document.getElementById("adminEventStatus");
+  setStatus(statusEl, "Creating…");
+  try {
+    const created = await api("/admin/events", {
+      method: "POST",
+      body: JSON.stringify({
+        venue_id: Number(document.getElementById("adminVenue").value),
+        title: document.getElementById("adminTitle").value.trim(),
+        start_time: localInputToIso(document.getElementById("adminStart").value),
+        end_time: localInputToIso(document.getElementById("adminEnd").value),
+        status: document.getElementById("adminStatus").value,
+      }),
+    });
+    setStatus(statusEl, `Created event #${created.event_id}: ${created.title}`, "ok");
+    await loadEvents();
+  } catch (err) {
+    setStatus(statusEl, err.message, "error");
+  }
+});
+
+document.getElementById("adminCreateTtBtn")?.addEventListener("click", async () => {
+  const statusEl = document.getElementById("adminTtStatus");
+  const eventId = Number(document.getElementById("adminEventSelect").value);
+  setStatus(statusEl, "Creating…");
+  try {
+    const created = await api(`/admin/events/${eventId}/ticket-types`, {
+      method: "POST",
+      body: JSON.stringify({
+        name: document.getElementById("adminTtName").value.trim(),
+        price: document.getElementById("adminTtPrice").value,
+        total_quantity: Number(document.getElementById("adminTtQty").value),
+      }),
+    });
+    setStatus(
+      statusEl,
+      `Added ${created.name} (#${created.ticket_type_id}) · ${formatMoney(created.price)}`,
+      "ok"
+    );
+    await loadEvents();
+  } catch (err) {
+    setStatus(statusEl, err.message, "error");
+  }
+});
+
+document.getElementById("adminUpdateTtBtn")?.addEventListener("click", async () => {
+  const statusEl = document.getElementById("adminTtUpdateStatus");
+  const ticketTypeId = Number(document.getElementById("adminTtSelect").value);
+  if (!ticketTypeId) {
+    setStatus(statusEl, "Select a ticket type first", "error");
+    return;
+  }
+  setStatus(statusEl, "Updating…");
+  try {
+    const updated = await api(`/admin/ticket-types/${ticketTypeId}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        available_quantity: Number(document.getElementById("adminTtAvail").value),
+        price: document.getElementById("adminTtNewPrice").value,
+      }),
+    });
+    setStatus(
+      statusEl,
+      `Updated ${updated.name}: avail ${updated.available_quantity}/${updated.total_quantity} · ${formatMoney(updated.price)}`,
+      "ok"
+    );
+    await loadEvents();
+  } catch (err) {
+    setStatus(statusEl, err.message, "error");
+  }
+});
+
+document.querySelectorAll("[data-admin-report]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const key = button.getAttribute("data-admin-report");
+    const out = document.getElementById("adminOut");
+    out.textContent = "Loading…";
+    try {
+      const data = await api(`/admin/${key}`);
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      out.textContent = err.message;
+    }
+  });
 });
 
 refreshSession().then(loadEvents);
